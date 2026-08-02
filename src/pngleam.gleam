@@ -208,12 +208,8 @@ pub fn render_png_raw_data(
     |> result.replace_error(UnalignedData),
   )
   use idats <- result.try(
-    render.do_chunk_bits(compressed, [])
-    |> list.try_map(fn(chunk_data) {
-      render.chunk(<<"IDAT">>, chunk_data)
-      |> result.map_error(map_render_error)
-    })
-    |> result.map(bit_array.concat),
+    render.chunk(<<"IDAT">>, compressed)
+    |> result.map_error(map_render_error),
   )
   use iend <- result.try(
     render.chunk(<<"IEND">>, <<>>)
@@ -247,7 +243,7 @@ pub fn render_png_rows(
   palette palette: Option(List(Rgb)),
   compression_level compression_level: Option(Int),
 ) -> Result(BitArray, PngRenderError) {
-  let data = render.do_flatten_rows(rows, <<>>)
+  let data = render.do_flatten_rows(rows)
   render_png_raw_data(
     data:,
     width:,

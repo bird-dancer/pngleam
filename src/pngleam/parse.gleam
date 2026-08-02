@@ -174,56 +174,1292 @@ pub fn do_image_data(
   }
 }
 
-pub fn do_add_bytewise(xs: BitArray, ys: BitArray, acc: BitArray) -> BitArray {
-  case xs, ys {
-    <<x, xs:bits>>, <<y, ys:bits>> ->
-      do_add_bytewise(xs, ys, <<acc:bits, { x + y }>>)
-    _, _ -> acc
-  }
-}
+@external(erlang, "binary", "at")
+@external(javascript, "../pngleam_ffi.mjs", "binary_at")
+fn binary_at(bin: BitArray, pos: Int) -> Int
 
-pub fn do_average_bytewise(
-  xs: BitArray,
-  ys: BitArray,
+fn unfilter_bpp1_f1(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
   acc: BitArray,
 ) -> BitArray {
-  case xs, ys {
-    <<x, xs:bits>>, <<y, ys:bits>> ->
-      do_average_bytewise(xs, ys, <<acc:bits, { { x + y } / 2 }>>)
-    _, _ -> acc
-  }
-}
-
-pub fn do_paeth_bytewise(
-  xs: BitArray,
-  ys: BitArray,
-  zs: BitArray,
-  acc: BitArray,
-) -> BitArray {
-  case xs, ys, zs {
-    <<x, xs:bits>>, <<y, ys:bits>>, <<z, zs:bits>> -> {
-      let p = x + y - z
-      let px = int.absolute_value(p - x)
-      let py = int.absolute_value(p - y)
-      let pz = int.absolute_value(p - z)
-      let n = case Nil {
-        _ if px <= py && px <= pz -> px
-        _ if py <= pz -> py
-        _ -> pz
-      }
-      do_paeth_bytewise(xs, ys, zs, <<acc:bits, n>>)
+  case row {
+    <<x1:8, rest_row:bits>> -> {
+      let z1 = 0
+      let v1 = int.bitwise_and(x1 + y1, 255)
+      unfilter_bpp1_f1(rest_row, prior, offset + 1, v1, z1, <<acc:bits, v1:8>>)
     }
-    _, _, _ -> acc
+    _ -> acc
   }
 }
 
-pub fn offset_row(row: BitArray, bpp: Int) -> BitArray {
-  <<0:unit(8)-size(bpp), row:bits>>
+fn unfilter_bpp2_f1(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, rest_row:bits>> -> {
+      let z1 = 0
+      let z2 = 0
+      let v1 = int.bitwise_and(x1 + y1, 255)
+      let v2 = int.bitwise_and(x2 + y2, 255)
+      unfilter_bpp2_f1(rest_row, prior, offset + 2, v1, z1, v2, z2, <<
+        acc:bits,
+        v1:8,
+        v2:8,
+      >>)
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp3_f1(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, rest_row:bits>> -> {
+      let z1 = 0
+      let z2 = 0
+      let z3 = 0
+      let v1 = int.bitwise_and(x1 + y1, 255)
+      let v2 = int.bitwise_and(x2 + y2, 255)
+      let v3 = int.bitwise_and(x3 + y3, 255)
+      unfilter_bpp3_f1(rest_row, prior, offset + 3, v1, z1, v2, z2, v3, z3, <<
+        acc:bits,
+        v1:8,
+        v2:8,
+        v3:8,
+      >>)
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp4_f1(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  y4: Int,
+  w4: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, x4:8, rest_row:bits>> -> {
+      let z1 = 0
+      let z2 = 0
+      let z3 = 0
+      let z4 = 0
+      let v1 = int.bitwise_and(x1 + y1, 255)
+      let v2 = int.bitwise_and(x2 + y2, 255)
+      let v3 = int.bitwise_and(x3 + y3, 255)
+      let v4 = int.bitwise_and(x4 + y4, 255)
+      unfilter_bpp4_f1(
+        rest_row,
+        prior,
+        offset + 4,
+        v1,
+        z1,
+        v2,
+        z2,
+        v3,
+        z3,
+        v4,
+        z4,
+        <<acc:bits, v1:8, v2:8, v3:8, v4:8>>,
+      )
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp6_f1(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  y4: Int,
+  w4: Int,
+  y5: Int,
+  w5: Int,
+  y6: Int,
+  w6: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, x4:8, x5:8, x6:8, rest_row:bits>> -> {
+      let z1 = 0
+      let z2 = 0
+      let z3 = 0
+      let z4 = 0
+      let z5 = 0
+      let z6 = 0
+      let v1 = int.bitwise_and(x1 + y1, 255)
+      let v2 = int.bitwise_and(x2 + y2, 255)
+      let v3 = int.bitwise_and(x3 + y3, 255)
+      let v4 = int.bitwise_and(x4 + y4, 255)
+      let v5 = int.bitwise_and(x5 + y5, 255)
+      let v6 = int.bitwise_and(x6 + y6, 255)
+      unfilter_bpp6_f1(
+        rest_row,
+        prior,
+        offset + 6,
+        v1,
+        z1,
+        v2,
+        z2,
+        v3,
+        z3,
+        v4,
+        z4,
+        v5,
+        z5,
+        v6,
+        z6,
+        <<acc:bits, v1:8, v2:8, v3:8, v4:8, v5:8, v6:8>>,
+      )
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp8_f1(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  y4: Int,
+  w4: Int,
+  y5: Int,
+  w5: Int,
+  y6: Int,
+  w6: Int,
+  y7: Int,
+  w7: Int,
+  y8: Int,
+  w8: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, x4:8, x5:8, x6:8, x7:8, x8:8, rest_row:bits>> -> {
+      let z1 = 0
+      let z2 = 0
+      let z3 = 0
+      let z4 = 0
+      let z5 = 0
+      let z6 = 0
+      let z7 = 0
+      let z8 = 0
+      let v1 = int.bitwise_and(x1 + y1, 255)
+      let v2 = int.bitwise_and(x2 + y2, 255)
+      let v3 = int.bitwise_and(x3 + y3, 255)
+      let v4 = int.bitwise_and(x4 + y4, 255)
+      let v5 = int.bitwise_and(x5 + y5, 255)
+      let v6 = int.bitwise_and(x6 + y6, 255)
+      let v7 = int.bitwise_and(x7 + y7, 255)
+      let v8 = int.bitwise_and(x8 + y8, 255)
+      unfilter_bpp8_f1(
+        rest_row,
+        prior,
+        offset + 8,
+        v1,
+        z1,
+        v2,
+        z2,
+        v3,
+        z3,
+        v4,
+        z4,
+        v5,
+        z5,
+        v6,
+        z6,
+        v7,
+        z7,
+        v8,
+        z8,
+        <<acc:bits, v1:8, v2:8, v3:8, v4:8, v5:8, v6:8, v7:8, v8:8>>,
+      )
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp1_f2(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let v1 = int.bitwise_and(x1 + z1, 255)
+      unfilter_bpp1_f2(rest_row, prior, offset + 1, v1, z1, <<acc:bits, v1:8>>)
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp2_f2(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let z2 = binary_at(prior, offset + 1)
+      let v1 = int.bitwise_and(x1 + z1, 255)
+      let v2 = int.bitwise_and(x2 + z2, 255)
+      unfilter_bpp2_f2(rest_row, prior, offset + 2, v1, z1, v2, z2, <<
+        acc:bits,
+        v1:8,
+        v2:8,
+      >>)
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp3_f2(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let z2 = binary_at(prior, offset + 1)
+      let z3 = binary_at(prior, offset + 2)
+      let v1 = int.bitwise_and(x1 + z1, 255)
+      let v2 = int.bitwise_and(x2 + z2, 255)
+      let v3 = int.bitwise_and(x3 + z3, 255)
+      unfilter_bpp3_f2(rest_row, prior, offset + 3, v1, z1, v2, z2, v3, z3, <<
+        acc:bits,
+        v1:8,
+        v2:8,
+        v3:8,
+      >>)
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp4_f2(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  y4: Int,
+  w4: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, x4:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let z2 = binary_at(prior, offset + 1)
+      let z3 = binary_at(prior, offset + 2)
+      let z4 = binary_at(prior, offset + 3)
+      let v1 = int.bitwise_and(x1 + z1, 255)
+      let v2 = int.bitwise_and(x2 + z2, 255)
+      let v3 = int.bitwise_and(x3 + z3, 255)
+      let v4 = int.bitwise_and(x4 + z4, 255)
+      unfilter_bpp4_f2(
+        rest_row,
+        prior,
+        offset + 4,
+        v1,
+        z1,
+        v2,
+        z2,
+        v3,
+        z3,
+        v4,
+        z4,
+        <<acc:bits, v1:8, v2:8, v3:8, v4:8>>,
+      )
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp6_f2(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  y4: Int,
+  w4: Int,
+  y5: Int,
+  w5: Int,
+  y6: Int,
+  w6: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, x4:8, x5:8, x6:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let z2 = binary_at(prior, offset + 1)
+      let z3 = binary_at(prior, offset + 2)
+      let z4 = binary_at(prior, offset + 3)
+      let z5 = binary_at(prior, offset + 4)
+      let z6 = binary_at(prior, offset + 5)
+      let v1 = int.bitwise_and(x1 + z1, 255)
+      let v2 = int.bitwise_and(x2 + z2, 255)
+      let v3 = int.bitwise_and(x3 + z3, 255)
+      let v4 = int.bitwise_and(x4 + z4, 255)
+      let v5 = int.bitwise_and(x5 + z5, 255)
+      let v6 = int.bitwise_and(x6 + z6, 255)
+      unfilter_bpp6_f2(
+        rest_row,
+        prior,
+        offset + 6,
+        v1,
+        z1,
+        v2,
+        z2,
+        v3,
+        z3,
+        v4,
+        z4,
+        v5,
+        z5,
+        v6,
+        z6,
+        <<acc:bits, v1:8, v2:8, v3:8, v4:8, v5:8, v6:8>>,
+      )
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp8_f2(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  y4: Int,
+  w4: Int,
+  y5: Int,
+  w5: Int,
+  y6: Int,
+  w6: Int,
+  y7: Int,
+  w7: Int,
+  y8: Int,
+  w8: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, x4:8, x5:8, x6:8, x7:8, x8:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let z2 = binary_at(prior, offset + 1)
+      let z3 = binary_at(prior, offset + 2)
+      let z4 = binary_at(prior, offset + 3)
+      let z5 = binary_at(prior, offset + 4)
+      let z6 = binary_at(prior, offset + 5)
+      let z7 = binary_at(prior, offset + 6)
+      let z8 = binary_at(prior, offset + 7)
+      let v1 = int.bitwise_and(x1 + z1, 255)
+      let v2 = int.bitwise_and(x2 + z2, 255)
+      let v3 = int.bitwise_and(x3 + z3, 255)
+      let v4 = int.bitwise_and(x4 + z4, 255)
+      let v5 = int.bitwise_and(x5 + z5, 255)
+      let v6 = int.bitwise_and(x6 + z6, 255)
+      let v7 = int.bitwise_and(x7 + z7, 255)
+      let v8 = int.bitwise_and(x8 + z8, 255)
+      unfilter_bpp8_f2(
+        rest_row,
+        prior,
+        offset + 8,
+        v1,
+        z1,
+        v2,
+        z2,
+        v3,
+        z3,
+        v4,
+        z4,
+        v5,
+        z5,
+        v6,
+        z6,
+        v7,
+        z7,
+        v8,
+        z8,
+        <<acc:bits, v1:8, v2:8, v3:8, v4:8, v5:8, v6:8, v7:8, v8:8>>,
+      )
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp1_f3(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let v1 = int.bitwise_and(x1 + { y1 + z1 } / 2, 255)
+      unfilter_bpp1_f3(rest_row, prior, offset + 1, v1, z1, <<acc:bits, v1:8>>)
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp2_f3(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let z2 = binary_at(prior, offset + 1)
+      let v1 = int.bitwise_and(x1 + { y1 + z1 } / 2, 255)
+      let v2 = int.bitwise_and(x2 + { y2 + z2 } / 2, 255)
+      unfilter_bpp2_f3(rest_row, prior, offset + 2, v1, z1, v2, z2, <<
+        acc:bits,
+        v1:8,
+        v2:8,
+      >>)
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp3_f3(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let z2 = binary_at(prior, offset + 1)
+      let z3 = binary_at(prior, offset + 2)
+      let v1 = int.bitwise_and(x1 + { y1 + z1 } / 2, 255)
+      let v2 = int.bitwise_and(x2 + { y2 + z2 } / 2, 255)
+      let v3 = int.bitwise_and(x3 + { y3 + z3 } / 2, 255)
+      unfilter_bpp3_f3(rest_row, prior, offset + 3, v1, z1, v2, z2, v3, z3, <<
+        acc:bits,
+        v1:8,
+        v2:8,
+        v3:8,
+      >>)
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp4_f3(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  y4: Int,
+  w4: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, x4:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let z2 = binary_at(prior, offset + 1)
+      let z3 = binary_at(prior, offset + 2)
+      let z4 = binary_at(prior, offset + 3)
+      let v1 = int.bitwise_and(x1 + { y1 + z1 } / 2, 255)
+      let v2 = int.bitwise_and(x2 + { y2 + z2 } / 2, 255)
+      let v3 = int.bitwise_and(x3 + { y3 + z3 } / 2, 255)
+      let v4 = int.bitwise_and(x4 + { y4 + z4 } / 2, 255)
+      unfilter_bpp4_f3(
+        rest_row,
+        prior,
+        offset + 4,
+        v1,
+        z1,
+        v2,
+        z2,
+        v3,
+        z3,
+        v4,
+        z4,
+        <<acc:bits, v1:8, v2:8, v3:8, v4:8>>,
+      )
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp6_f3(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  y4: Int,
+  w4: Int,
+  y5: Int,
+  w5: Int,
+  y6: Int,
+  w6: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, x4:8, x5:8, x6:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let z2 = binary_at(prior, offset + 1)
+      let z3 = binary_at(prior, offset + 2)
+      let z4 = binary_at(prior, offset + 3)
+      let z5 = binary_at(prior, offset + 4)
+      let z6 = binary_at(prior, offset + 5)
+      let v1 = int.bitwise_and(x1 + { y1 + z1 } / 2, 255)
+      let v2 = int.bitwise_and(x2 + { y2 + z2 } / 2, 255)
+      let v3 = int.bitwise_and(x3 + { y3 + z3 } / 2, 255)
+      let v4 = int.bitwise_and(x4 + { y4 + z4 } / 2, 255)
+      let v5 = int.bitwise_and(x5 + { y5 + z5 } / 2, 255)
+      let v6 = int.bitwise_and(x6 + { y6 + z6 } / 2, 255)
+      unfilter_bpp6_f3(
+        rest_row,
+        prior,
+        offset + 6,
+        v1,
+        z1,
+        v2,
+        z2,
+        v3,
+        z3,
+        v4,
+        z4,
+        v5,
+        z5,
+        v6,
+        z6,
+        <<acc:bits, v1:8, v2:8, v3:8, v4:8, v5:8, v6:8>>,
+      )
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp8_f3(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  y4: Int,
+  w4: Int,
+  y5: Int,
+  w5: Int,
+  y6: Int,
+  w6: Int,
+  y7: Int,
+  w7: Int,
+  y8: Int,
+  w8: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, x4:8, x5:8, x6:8, x7:8, x8:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let z2 = binary_at(prior, offset + 1)
+      let z3 = binary_at(prior, offset + 2)
+      let z4 = binary_at(prior, offset + 3)
+      let z5 = binary_at(prior, offset + 4)
+      let z6 = binary_at(prior, offset + 5)
+      let z7 = binary_at(prior, offset + 6)
+      let z8 = binary_at(prior, offset + 7)
+      let v1 = int.bitwise_and(x1 + { y1 + z1 } / 2, 255)
+      let v2 = int.bitwise_and(x2 + { y2 + z2 } / 2, 255)
+      let v3 = int.bitwise_and(x3 + { y3 + z3 } / 2, 255)
+      let v4 = int.bitwise_and(x4 + { y4 + z4 } / 2, 255)
+      let v5 = int.bitwise_and(x5 + { y5 + z5 } / 2, 255)
+      let v6 = int.bitwise_and(x6 + { y6 + z6 } / 2, 255)
+      let v7 = int.bitwise_and(x7 + { y7 + z7 } / 2, 255)
+      let v8 = int.bitwise_and(x8 + { y8 + z8 } / 2, 255)
+      unfilter_bpp8_f3(
+        rest_row,
+        prior,
+        offset + 8,
+        v1,
+        z1,
+        v2,
+        z2,
+        v3,
+        z3,
+        v4,
+        z4,
+        v5,
+        z5,
+        v6,
+        z6,
+        v7,
+        z7,
+        v8,
+        z8,
+        <<acc:bits, v1:8, v2:8, v3:8, v4:8, v5:8, v6:8, v7:8, v8:8>>,
+      )
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp1_f4(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let p1 = y1 + z1 - w1
+      let px1 = int.absolute_value(p1 - y1)
+      let py1 = int.absolute_value(p1 - z1)
+      let pz1 = int.absolute_value(p1 - w1)
+      let v1 = case Nil {
+        _ if px1 <= py1 && px1 <= pz1 -> int.bitwise_and(x1 + y1, 255)
+        _ if py1 <= pz1 -> int.bitwise_and(x1 + z1, 255)
+        _ -> int.bitwise_and(x1 + w1, 255)
+      }
+      unfilter_bpp1_f4(rest_row, prior, offset + 1, v1, z1, <<acc:bits, v1:8>>)
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp2_f4(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let z2 = binary_at(prior, offset + 1)
+      let p1 = y1 + z1 - w1
+      let px1 = int.absolute_value(p1 - y1)
+      let py1 = int.absolute_value(p1 - z1)
+      let pz1 = int.absolute_value(p1 - w1)
+      let v1 = case Nil {
+        _ if px1 <= py1 && px1 <= pz1 -> int.bitwise_and(x1 + y1, 255)
+        _ if py1 <= pz1 -> int.bitwise_and(x1 + z1, 255)
+        _ -> int.bitwise_and(x1 + w1, 255)
+      }
+      let p2 = y2 + z2 - w2
+      let px2 = int.absolute_value(p2 - y2)
+      let py2 = int.absolute_value(p2 - z2)
+      let pz2 = int.absolute_value(p2 - w2)
+      let v2 = case Nil {
+        _ if px2 <= py2 && px2 <= pz2 -> int.bitwise_and(x2 + y2, 255)
+        _ if py2 <= pz2 -> int.bitwise_and(x2 + z2, 255)
+        _ -> int.bitwise_and(x2 + w2, 255)
+      }
+      unfilter_bpp2_f4(rest_row, prior, offset + 2, v1, z1, v2, z2, <<
+        acc:bits,
+        v1:8,
+        v2:8,
+      >>)
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp3_f4(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let z2 = binary_at(prior, offset + 1)
+      let z3 = binary_at(prior, offset + 2)
+      let p1 = y1 + z1 - w1
+      let px1 = int.absolute_value(p1 - y1)
+      let py1 = int.absolute_value(p1 - z1)
+      let pz1 = int.absolute_value(p1 - w1)
+      let v1 = case Nil {
+        _ if px1 <= py1 && px1 <= pz1 -> int.bitwise_and(x1 + y1, 255)
+        _ if py1 <= pz1 -> int.bitwise_and(x1 + z1, 255)
+        _ -> int.bitwise_and(x1 + w1, 255)
+      }
+      let p2 = y2 + z2 - w2
+      let px2 = int.absolute_value(p2 - y2)
+      let py2 = int.absolute_value(p2 - z2)
+      let pz2 = int.absolute_value(p2 - w2)
+      let v2 = case Nil {
+        _ if px2 <= py2 && px2 <= pz2 -> int.bitwise_and(x2 + y2, 255)
+        _ if py2 <= pz2 -> int.bitwise_and(x2 + z2, 255)
+        _ -> int.bitwise_and(x2 + w2, 255)
+      }
+      let p3 = y3 + z3 - w3
+      let px3 = int.absolute_value(p3 - y3)
+      let py3 = int.absolute_value(p3 - z3)
+      let pz3 = int.absolute_value(p3 - w3)
+      let v3 = case Nil {
+        _ if px3 <= py3 && px3 <= pz3 -> int.bitwise_and(x3 + y3, 255)
+        _ if py3 <= pz3 -> int.bitwise_and(x3 + z3, 255)
+        _ -> int.bitwise_and(x3 + w3, 255)
+      }
+      unfilter_bpp3_f4(rest_row, prior, offset + 3, v1, z1, v2, z2, v3, z3, <<
+        acc:bits,
+        v1:8,
+        v2:8,
+        v3:8,
+      >>)
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp4_f4(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  y4: Int,
+  w4: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, x4:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let z2 = binary_at(prior, offset + 1)
+      let z3 = binary_at(prior, offset + 2)
+      let z4 = binary_at(prior, offset + 3)
+      let p1 = y1 + z1 - w1
+      let px1 = int.absolute_value(p1 - y1)
+      let py1 = int.absolute_value(p1 - z1)
+      let pz1 = int.absolute_value(p1 - w1)
+      let v1 = case Nil {
+        _ if px1 <= py1 && px1 <= pz1 -> int.bitwise_and(x1 + y1, 255)
+        _ if py1 <= pz1 -> int.bitwise_and(x1 + z1, 255)
+        _ -> int.bitwise_and(x1 + w1, 255)
+      }
+      let p2 = y2 + z2 - w2
+      let px2 = int.absolute_value(p2 - y2)
+      let py2 = int.absolute_value(p2 - z2)
+      let pz2 = int.absolute_value(p2 - w2)
+      let v2 = case Nil {
+        _ if px2 <= py2 && px2 <= pz2 -> int.bitwise_and(x2 + y2, 255)
+        _ if py2 <= pz2 -> int.bitwise_and(x2 + z2, 255)
+        _ -> int.bitwise_and(x2 + w2, 255)
+      }
+      let p3 = y3 + z3 - w3
+      let px3 = int.absolute_value(p3 - y3)
+      let py3 = int.absolute_value(p3 - z3)
+      let pz3 = int.absolute_value(p3 - w3)
+      let v3 = case Nil {
+        _ if px3 <= py3 && px3 <= pz3 -> int.bitwise_and(x3 + y3, 255)
+        _ if py3 <= pz3 -> int.bitwise_and(x3 + z3, 255)
+        _ -> int.bitwise_and(x3 + w3, 255)
+      }
+      let p4 = y4 + z4 - w4
+      let px4 = int.absolute_value(p4 - y4)
+      let py4 = int.absolute_value(p4 - z4)
+      let pz4 = int.absolute_value(p4 - w4)
+      let v4 = case Nil {
+        _ if px4 <= py4 && px4 <= pz4 -> int.bitwise_and(x4 + y4, 255)
+        _ if py4 <= pz4 -> int.bitwise_and(x4 + z4, 255)
+        _ -> int.bitwise_and(x4 + w4, 255)
+      }
+      unfilter_bpp4_f4(
+        rest_row,
+        prior,
+        offset + 4,
+        v1,
+        z1,
+        v2,
+        z2,
+        v3,
+        z3,
+        v4,
+        z4,
+        <<acc:bits, v1:8, v2:8, v3:8, v4:8>>,
+      )
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp6_f4(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  y4: Int,
+  w4: Int,
+  y5: Int,
+  w5: Int,
+  y6: Int,
+  w6: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, x4:8, x5:8, x6:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let z2 = binary_at(prior, offset + 1)
+      let z3 = binary_at(prior, offset + 2)
+      let z4 = binary_at(prior, offset + 3)
+      let z5 = binary_at(prior, offset + 4)
+      let z6 = binary_at(prior, offset + 5)
+      let p1 = y1 + z1 - w1
+      let px1 = int.absolute_value(p1 - y1)
+      let py1 = int.absolute_value(p1 - z1)
+      let pz1 = int.absolute_value(p1 - w1)
+      let v1 = case Nil {
+        _ if px1 <= py1 && px1 <= pz1 -> int.bitwise_and(x1 + y1, 255)
+        _ if py1 <= pz1 -> int.bitwise_and(x1 + z1, 255)
+        _ -> int.bitwise_and(x1 + w1, 255)
+      }
+      let p2 = y2 + z2 - w2
+      let px2 = int.absolute_value(p2 - y2)
+      let py2 = int.absolute_value(p2 - z2)
+      let pz2 = int.absolute_value(p2 - w2)
+      let v2 = case Nil {
+        _ if px2 <= py2 && px2 <= pz2 -> int.bitwise_and(x2 + y2, 255)
+        _ if py2 <= pz2 -> int.bitwise_and(x2 + z2, 255)
+        _ -> int.bitwise_and(x2 + w2, 255)
+      }
+      let p3 = y3 + z3 - w3
+      let px3 = int.absolute_value(p3 - y3)
+      let py3 = int.absolute_value(p3 - z3)
+      let pz3 = int.absolute_value(p3 - w3)
+      let v3 = case Nil {
+        _ if px3 <= py3 && px3 <= pz3 -> int.bitwise_and(x3 + y3, 255)
+        _ if py3 <= pz3 -> int.bitwise_and(x3 + z3, 255)
+        _ -> int.bitwise_and(x3 + w3, 255)
+      }
+      let p4 = y4 + z4 - w4
+      let px4 = int.absolute_value(p4 - y4)
+      let py4 = int.absolute_value(p4 - z4)
+      let pz4 = int.absolute_value(p4 - w4)
+      let v4 = case Nil {
+        _ if px4 <= py4 && px4 <= pz4 -> int.bitwise_and(x4 + y4, 255)
+        _ if py4 <= pz4 -> int.bitwise_and(x4 + z4, 255)
+        _ -> int.bitwise_and(x4 + w4, 255)
+      }
+      let p5 = y5 + z5 - w5
+      let px5 = int.absolute_value(p5 - y5)
+      let py5 = int.absolute_value(p5 - z5)
+      let pz5 = int.absolute_value(p5 - w5)
+      let v5 = case Nil {
+        _ if px5 <= py5 && px5 <= pz5 -> int.bitwise_and(x5 + y5, 255)
+        _ if py5 <= pz5 -> int.bitwise_and(x5 + z5, 255)
+        _ -> int.bitwise_and(x5 + w5, 255)
+      }
+      let p6 = y6 + z6 - w6
+      let px6 = int.absolute_value(p6 - y6)
+      let py6 = int.absolute_value(p6 - z6)
+      let pz6 = int.absolute_value(p6 - w6)
+      let v6 = case Nil {
+        _ if px6 <= py6 && px6 <= pz6 -> int.bitwise_and(x6 + y6, 255)
+        _ if py6 <= pz6 -> int.bitwise_and(x6 + z6, 255)
+        _ -> int.bitwise_and(x6 + w6, 255)
+      }
+      unfilter_bpp6_f4(
+        rest_row,
+        prior,
+        offset + 6,
+        v1,
+        z1,
+        v2,
+        z2,
+        v3,
+        z3,
+        v4,
+        z4,
+        v5,
+        z5,
+        v6,
+        z6,
+        <<acc:bits, v1:8, v2:8, v3:8, v4:8, v5:8, v6:8>>,
+      )
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_bpp8_f4(
+  row: BitArray,
+  prior: BitArray,
+  offset: Int,
+  y1: Int,
+  w1: Int,
+  y2: Int,
+  w2: Int,
+  y3: Int,
+  w3: Int,
+  y4: Int,
+  w4: Int,
+  y5: Int,
+  w5: Int,
+  y6: Int,
+  w6: Int,
+  y7: Int,
+  w7: Int,
+  y8: Int,
+  w8: Int,
+  acc: BitArray,
+) -> BitArray {
+  case row {
+    <<x1:8, x2:8, x3:8, x4:8, x5:8, x6:8, x7:8, x8:8, rest_row:bits>> -> {
+      let z1 = binary_at(prior, offset + 0)
+      let z2 = binary_at(prior, offset + 1)
+      let z3 = binary_at(prior, offset + 2)
+      let z4 = binary_at(prior, offset + 3)
+      let z5 = binary_at(prior, offset + 4)
+      let z6 = binary_at(prior, offset + 5)
+      let z7 = binary_at(prior, offset + 6)
+      let z8 = binary_at(prior, offset + 7)
+      let p1 = y1 + z1 - w1
+      let px1 = int.absolute_value(p1 - y1)
+      let py1 = int.absolute_value(p1 - z1)
+      let pz1 = int.absolute_value(p1 - w1)
+      let v1 = case Nil {
+        _ if px1 <= py1 && px1 <= pz1 -> int.bitwise_and(x1 + y1, 255)
+        _ if py1 <= pz1 -> int.bitwise_and(x1 + z1, 255)
+        _ -> int.bitwise_and(x1 + w1, 255)
+      }
+      let p2 = y2 + z2 - w2
+      let px2 = int.absolute_value(p2 - y2)
+      let py2 = int.absolute_value(p2 - z2)
+      let pz2 = int.absolute_value(p2 - w2)
+      let v2 = case Nil {
+        _ if px2 <= py2 && px2 <= pz2 -> int.bitwise_and(x2 + y2, 255)
+        _ if py2 <= pz2 -> int.bitwise_and(x2 + z2, 255)
+        _ -> int.bitwise_and(x2 + w2, 255)
+      }
+      let p3 = y3 + z3 - w3
+      let px3 = int.absolute_value(p3 - y3)
+      let py3 = int.absolute_value(p3 - z3)
+      let pz3 = int.absolute_value(p3 - w3)
+      let v3 = case Nil {
+        _ if px3 <= py3 && px3 <= pz3 -> int.bitwise_and(x3 + y3, 255)
+        _ if py3 <= pz3 -> int.bitwise_and(x3 + z3, 255)
+        _ -> int.bitwise_and(x3 + w3, 255)
+      }
+      let p4 = y4 + z4 - w4
+      let px4 = int.absolute_value(p4 - y4)
+      let py4 = int.absolute_value(p4 - z4)
+      let pz4 = int.absolute_value(p4 - w4)
+      let v4 = case Nil {
+        _ if px4 <= py4 && px4 <= pz4 -> int.bitwise_and(x4 + y4, 255)
+        _ if py4 <= pz4 -> int.bitwise_and(x4 + z4, 255)
+        _ -> int.bitwise_and(x4 + w4, 255)
+      }
+      let p5 = y5 + z5 - w5
+      let px5 = int.absolute_value(p5 - y5)
+      let py5 = int.absolute_value(p5 - z5)
+      let pz5 = int.absolute_value(p5 - w5)
+      let v5 = case Nil {
+        _ if px5 <= py5 && px5 <= pz5 -> int.bitwise_and(x5 + y5, 255)
+        _ if py5 <= pz5 -> int.bitwise_and(x5 + z5, 255)
+        _ -> int.bitwise_and(x5 + w5, 255)
+      }
+      let p6 = y6 + z6 - w6
+      let px6 = int.absolute_value(p6 - y6)
+      let py6 = int.absolute_value(p6 - z6)
+      let pz6 = int.absolute_value(p6 - w6)
+      let v6 = case Nil {
+        _ if px6 <= py6 && px6 <= pz6 -> int.bitwise_and(x6 + y6, 255)
+        _ if py6 <= pz6 -> int.bitwise_and(x6 + z6, 255)
+        _ -> int.bitwise_and(x6 + w6, 255)
+      }
+      let p7 = y7 + z7 - w7
+      let px7 = int.absolute_value(p7 - y7)
+      let py7 = int.absolute_value(p7 - z7)
+      let pz7 = int.absolute_value(p7 - w7)
+      let v7 = case Nil {
+        _ if px7 <= py7 && px7 <= pz7 -> int.bitwise_and(x7 + y7, 255)
+        _ if py7 <= pz7 -> int.bitwise_and(x7 + z7, 255)
+        _ -> int.bitwise_and(x7 + w7, 255)
+      }
+      let p8 = y8 + z8 - w8
+      let px8 = int.absolute_value(p8 - y8)
+      let py8 = int.absolute_value(p8 - z8)
+      let pz8 = int.absolute_value(p8 - w8)
+      let v8 = case Nil {
+        _ if px8 <= py8 && px8 <= pz8 -> int.bitwise_and(x8 + y8, 255)
+        _ if py8 <= pz8 -> int.bitwise_and(x8 + z8, 255)
+        _ -> int.bitwise_and(x8 + w8, 255)
+      }
+      unfilter_bpp8_f4(
+        rest_row,
+        prior,
+        offset + 8,
+        v1,
+        z1,
+        v2,
+        z2,
+        v3,
+        z3,
+        v4,
+        z4,
+        v5,
+        z5,
+        v6,
+        z6,
+        v7,
+        z7,
+        v8,
+        z8,
+        <<acc:bits, v1:8, v2:8, v3:8, v4:8, v5:8, v6:8, v7:8, v8:8>>,
+      )
+    }
+    _ -> acc
+  }
+}
+
+fn unfilter_row(
+  filter_type: Int,
+  row: BitArray,
+  prior: BitArray,
+  bpp: Int,
+) -> BitArray {
+  case filter_type, bpp {
+    1, 1 -> unfilter_bpp1_f1(row, prior, 0, 0, 0, <<>>)
+    1, 2 -> unfilter_bpp2_f1(row, prior, 0, 0, 0, 0, 0, <<>>)
+    1, 3 -> unfilter_bpp3_f1(row, prior, 0, 0, 0, 0, 0, 0, 0, <<>>)
+    1, 4 -> unfilter_bpp4_f1(row, prior, 0, 0, 0, 0, 0, 0, 0, 0, 0, <<>>)
+    1, 6 ->
+      unfilter_bpp6_f1(row, prior, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, <<>>)
+    1, 8 ->
+      unfilter_bpp8_f1(
+        row,
+        prior,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        <<>>,
+      )
+    2, 1 -> unfilter_bpp1_f2(row, prior, 0, 0, 0, <<>>)
+    2, 2 -> unfilter_bpp2_f2(row, prior, 0, 0, 0, 0, 0, <<>>)
+    2, 3 -> unfilter_bpp3_f2(row, prior, 0, 0, 0, 0, 0, 0, 0, <<>>)
+    2, 4 -> unfilter_bpp4_f2(row, prior, 0, 0, 0, 0, 0, 0, 0, 0, 0, <<>>)
+    2, 6 ->
+      unfilter_bpp6_f2(row, prior, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, <<>>)
+    2, 8 ->
+      unfilter_bpp8_f2(
+        row,
+        prior,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        <<>>,
+      )
+    3, 1 -> unfilter_bpp1_f3(row, prior, 0, 0, 0, <<>>)
+    3, 2 -> unfilter_bpp2_f3(row, prior, 0, 0, 0, 0, 0, <<>>)
+    3, 3 -> unfilter_bpp3_f3(row, prior, 0, 0, 0, 0, 0, 0, 0, <<>>)
+    3, 4 -> unfilter_bpp4_f3(row, prior, 0, 0, 0, 0, 0, 0, 0, 0, 0, <<>>)
+    3, 6 ->
+      unfilter_bpp6_f3(row, prior, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, <<>>)
+    3, 8 ->
+      unfilter_bpp8_f3(
+        row,
+        prior,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        <<>>,
+      )
+    4, 1 -> unfilter_bpp1_f4(row, prior, 0, 0, 0, <<>>)
+    4, 2 -> unfilter_bpp2_f4(row, prior, 0, 0, 0, 0, 0, <<>>)
+    4, 3 -> unfilter_bpp3_f4(row, prior, 0, 0, 0, 0, 0, 0, 0, <<>>)
+    4, 4 -> unfilter_bpp4_f4(row, prior, 0, 0, 0, 0, 0, 0, 0, 0, 0, <<>>)
+    4, 6 ->
+      unfilter_bpp6_f4(row, prior, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, <<>>)
+    4, 8 ->
+      unfilter_bpp8_f4(
+        row,
+        prior,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        <<>>,
+      )
+    _, _ -> <<>>
+  }
 }
 
 pub fn previous_row(rows: List(BitArray), row_size: Int) -> BitArray {
   case rows {
-    [] -> <<0:unit(8)-size(row_size)>>
+    [] -> <<0:size(row_size * 8)>>
     [prev, ..] -> prev
   }
 }
@@ -236,48 +1472,14 @@ pub fn do_image_rows(
 ) -> Result(List(BitArray), Error) {
   case data {
     <<>> -> Ok(list.reverse(rows))
-    <<filter_type, row:bytes-size(row_size), data:bits>> ->
-      case filter_type {
-        0 -> do_image_rows(data, row_size, bpp, [row, ..rows])
-        1 ->
-          do_image_rows(data, row_size, bpp, [
-            do_add_bytewise(row, offset_row(row, bpp), <<>>),
-            ..rows
-          ])
-        2 ->
-          do_image_rows(data, row_size, bpp, [
-            do_add_bytewise(row, previous_row(rows, row_size), <<>>),
-            ..rows
-          ])
-        3 ->
-          do_image_rows(data, row_size, bpp, [
-            do_add_bytewise(
-              row,
-              do_average_bytewise(
-                offset_row(row, bpp),
-                previous_row(rows, row_size),
-                <<>>,
-              ),
-              <<>>,
-            ),
-            ..rows
-          ])
-        4 ->
-          do_image_rows(data, row_size, bpp, [
-            do_add_bytewise(
-              row,
-              do_paeth_bytewise(
-                offset_row(row, bpp),
-                previous_row(rows, row_size),
-                offset_row(previous_row(rows, row_size), bpp),
-                <<>>,
-              ),
-              <<>>,
-            ),
-            ..rows
-          ])
-        _ -> Error(InvalidRowFilterType)
+    <<filter_type, row:bytes-size(row_size), data_rest:bits>> -> {
+      let prior_row = previous_row(rows, row_size)
+      let raw_row = case filter_type {
+        0 -> row
+        _ -> unfilter_row(filter_type, row, prior_row, bpp)
       }
+      do_image_rows(data_rest, row_size, bpp, [raw_row, ..rows])
+    }
     _ -> Error(InvalidRowData)
   }
 }

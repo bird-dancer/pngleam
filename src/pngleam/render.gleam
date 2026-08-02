@@ -12,13 +12,6 @@ pub type Error {
 
 pub const signature = <<137, 80, 78, 71, 13, 10, 26, 10>>
 
-pub fn do_chunk_bits(data: BitArray, chunks: List(BitArray)) -> List(BitArray) {
-  case data {
-    <<chunk:bytes-8192, rest:bits>> -> do_chunk_bits(rest, [chunk, ..chunks])
-    _ -> list.reverse([data, ..chunks])
-  }
-}
-
 pub fn chunk(tag: BitArray, data: BitArray) -> Result(BitArray, Error) {
   case gzlib.crc32(tag) |> result.try(gzlib.crc32_continue(_, data)) {
     Ok(checksum) ->
@@ -27,11 +20,10 @@ pub fn chunk(tag: BitArray, data: BitArray) -> Result(BitArray, Error) {
   }
 }
 
-pub fn do_flatten_rows(rows: List(BitArray), acc: BitArray) -> BitArray {
-  case rows {
-    [] -> acc
-    [row, ..rows] -> do_flatten_rows(rows, <<acc:bits, 0, row:bits>>)
-  }
+pub fn do_flatten_rows(rows: List(BitArray)) -> BitArray {
+  rows
+  |> list.flat_map(fn(row) { [<<0>>, row] })
+  |> bit_array.concat
 }
 
 pub fn rows(

@@ -46,21 +46,21 @@ pub fn interlaced_matches_non_interlaced_test() {
   let test_data_dir = get_test_data_dir()
   let assert Ok(test_dir) = simplifile.read_directory(test_data_dir)
 
-  // find all size-test interlaced files (s*i*) which have identical pixel data to s*n*
+  // find all interlaced files which have identical pixel data to non-interlaced
   let interlaced_files =
     test_dir
     |> list.filter(fn(name) {
       string.ends_with(name, ".png")
-      && string.starts_with(name, "s")
-      && string.contains(name, "i3p")
+      && string.length(name) > 4
+      && string.slice(name, 3, 1) == "i"
     })
 
   interlaced_files
   |> list.each(fn(interlaced_name) {
-    let non_interlaced_name = case string.starts_with(interlaced_name, "basi") {
-      True -> "basn" <> string.drop_start(interlaced_name, 4)
-      False -> string.replace(interlaced_name, "i3p", "n3p")
-    }
+    let non_interlaced_name =
+      string.slice(interlaced_name, 0, 3)
+      <> "n"
+      <> string.slice(interlaced_name, 4, string.length(interlaced_name) - 4)
 
     case simplifile.is_file(test_data_dir <> "/" <> non_interlaced_name) {
       Ok(True) -> {
@@ -82,8 +82,14 @@ pub fn interlaced_matches_non_interlaced_test() {
         let assert 0 = non_interlaced_png.metadata.interlace_method
 
         // pixel-perfect image_data comparison
-        let assert True =
-          interlaced_png.image_data == non_interlaced_png.image_data
+        case interlaced_png.image_data == non_interlaced_png.image_data {
+          True -> Nil
+          False -> {
+            panic as {
+              "Mismatch! " <> interlaced_name <> " vs " <> non_interlaced_name
+            }
+          }
+        }
 
         // pixel accessor check at (0,0)
         let assert Ok(p1) = pngleam.read_pixel_at(interlaced_png, 0, 0)

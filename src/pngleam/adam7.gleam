@@ -29,14 +29,10 @@ pub fn extract_pixels_sub_byte(
   count: Int,
   acc: List(Int),
 ) -> List(Int) {
-  case count <= 0 {
-    True -> list.reverse(acc)
-    False ->
-      case row {
-        <<v:size(bit_depth), rest:bits>> ->
-          extract_pixels_sub_byte(rest, bit_depth, count - 1, [v, ..acc])
-        _ -> list.reverse(acc)
-      }
+  case row {
+    <<v:size(bit_depth), rest:bits>> if count > 0 ->
+      extract_pixels_sub_byte(rest, bit_depth, count - 1, [v, ..acc])
+    _ -> list.reverse(acc)
   }
 }
 
@@ -46,14 +42,10 @@ pub fn extract_pixels_bytes(
   count: Int,
   acc: List(BitArray),
 ) -> List(BitArray) {
-  case count <= 0 {
-    True -> list.reverse(acc)
-    False ->
-      case row {
-        <<pixel:bytes-size(pixel_bytes), rest:bits>> ->
-          extract_pixels_bytes(rest, pixel_bytes, count - 1, [pixel, ..acc])
-        _ -> list.reverse(acc)
-      }
+  case row {
+    <<pixel:bytes-size(pixel_bytes), rest:bits>> if count > 0 ->
+      extract_pixels_bytes(rest, pixel_bytes, count - 1, [pixel, ..acc])
+    _ -> list.reverse(acc)
   }
 }
 
