@@ -27,6 +27,11 @@ pub fn main() {
     simplifile.read_bits(test_data_dir <> "/basi2c16.png")
   let assert Ok(png_large) =
     simplifile.read_bits(test_data_dir <> "/basi6a16.png")
+  let assert Ok(png_huge) =
+    simplifile.read_bits(
+      test_data_dir
+      <> "/purepng.com-sitting-catcatcatsanimalspetscute-cat-25152016380020k8o.png",
+    )
 
   io.println("Running decode benchmarks...")
 
@@ -35,6 +40,7 @@ pub fn main() {
       bench.Input("small (basn0g01)", png_small),
       bench.Input("medium (basi2c16)", png_medium),
       bench.Input("large (basi6a16)", png_large),
+      bench.Input("huge (purepng.com-sitting-cat...)", png_huge),
     ],
     [
       bench.Function("parse_metadata", fn(data) {
@@ -56,12 +62,14 @@ pub fn main() {
   let assert Ok(parsed_small) = pngleam.parse_png(png_small)
   let assert Ok(parsed_medium) = pngleam.parse_png(png_medium)
   let assert Ok(parsed_large) = pngleam.parse_png(png_large)
+  let assert Ok(parsed_huge) = pngleam.parse_png(png_huge)
 
   bench.run(
     [
       bench.Input("small (basn0g01)", parsed_small),
       bench.Input("medium (basi2c16)", parsed_medium),
       bench.Input("large (basi6a16)", parsed_large),
+      bench.Input("huge (purepng.com-sitting-cat...)", parsed_huge),
     ],
     [
       bench.Function("render_png_rows", fn(png: pngleam.PngImage) {
