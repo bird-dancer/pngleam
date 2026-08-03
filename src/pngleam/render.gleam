@@ -36,13 +36,14 @@ pub fn rows(
   let #(state, rows) =
     int.range(0, height, #(state, []), fn(acc, y) {
       let #(state, rows) = acc
-      let #(state, row) =
-        int.range(0, width, #(state, <<>>), fn(acc, x) {
-          let #(state, row) = acc
+      let #(state, chunks) =
+        int.range(0, width, #(state, []), fn(acc, x) {
+          let #(state, chunks) = acc
           let #(state, value) = plot(state, x, y)
-          let row = render(row, value)
-          #(state, row)
+          let chunk = render(<<>>, value)
+          #(state, [chunk, ..chunks])
         })
+      let row = bit_array.concat(list.reverse(chunks))
       #(state, [row, ..rows])
     })
   #(state, list.reverse(rows))
@@ -55,7 +56,12 @@ pub fn simple_render_rows(
   render render: fn(BitArray, a) -> BitArray,
 ) -> List(BitArray) {
   int.range(0, height, [], fn(rows, y) {
-    [int.range(0, width, <<>>, fn(row, x) { render(row, plot(x, y)) }), ..rows]
+    let chunks =
+      int.range(0, width, [], fn(chunks, x) {
+        [render(<<>>, plot(x, y)), ..chunks]
+      })
+    let row = bit_array.concat(list.reverse(chunks))
+    [row, ..rows]
   })
   |> list.reverse
 }

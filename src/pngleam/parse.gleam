@@ -1330,6 +1330,7 @@ fn unfilter_bpp8_f4(
   }
 }
 
+@external(javascript, "../pngleam_ffi.mjs", "unfilter_row")
 fn unfilter_row(
   filter_type: Int,
   row: BitArray,
